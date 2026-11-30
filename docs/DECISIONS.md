@@ -168,3 +168,6 @@ Current age-division and bracket-weight estimates use the three most recent dist
   - removing the freshness checks;
   - temporarily activating the pre-person model for every import;
   - deleting imported rows to make an old model look fresh again.
+
+
+**D43. Reconcile the pipeline with later production safeguards before enabling it (2026-11-30).** Production migration `20261123153850_allow_first_source_assignments` already permits first assignments, serializes the check with the source projection advisory lock, and permits exact same-batch retries. Preserve those semantics in PR #19's not-yet-applied pipeline migration, with regression checks for idempotence and different-batch refusal. Keep GitHub credential access limited to `main`. Rejected: overwriting the newer production function with the older PR body or granting workflow credentials to arbitrary branches. No result or rating change is implied by environment setup.

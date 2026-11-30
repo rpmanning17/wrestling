@@ -56,12 +56,14 @@ begin
   if jsonb_typeof(payload) <> 'array' or jsonb_array_length(payload) not between 1 and 1000 then
     raise exception 'Identity batch must contain 1..1000 assignments';
   end if;
+  perform pg_advisory_xact_lock(194260711,1);
+  lock table public.source_identity_current_rows in share row exclusive mode;
   -- An active person model may only gain FIRST assignments for source rows it never rated.
   -- Activation proved every source row then had a current assignment, so revision 0 rows are new.
   if exists (select 1 from public.rating_models where status='active' and identity_scheme='person_uuid')
      and exists (select 1 from jsonb_to_recordset(payload) as x(source_kind text, source_id text, expected_revision integer)
        left join public.source_identity_current_rows c using (source_kind, source_id)
-       where x.expected_revision is distinct from 0 or c.source_id is not null) then
+       where x.expected_revision is distinct from 0 or (c.source_id is not null and c.batch_id <> target_batch)) then
     raise exception 'Archive active person model before changing existing identity assignments';
   end if;
   select count(*) into n from jsonb_to_recordset(payload) as x(

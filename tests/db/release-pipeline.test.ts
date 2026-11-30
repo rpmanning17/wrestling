@@ -109,7 +109,13 @@ describe("agent release pipeline safeguards", () => {
     const first = plan.map(p => ({ source_kind: p.source_kind, source_id: p.source_id, recorded_name: p.recorded_name,
       person_id: p.resolution === "link" ? p.identity_key : null, decision_id: d, expected_revision: 0 }));
     await db.query(`select private.apply_identity_batch($1, $2::jsonb)`, [b, JSON.stringify(first)]);
+    const beforeRetry = (await db.query<{ n: number }>("select count(*)::int n from public.source_identity_assignments")).rows[0].n;
+    const retry = await db.query<{ n: number }>(`select private.apply_identity_batch($1, $2::jsonb) n`, [b, JSON.stringify(first)]);
+    assert.equal(retry.rows[0].n, first.length, "an identical first-assignment retry succeeds under the active person model");
+    assert.equal((await db.query<{ n: number }>("select count(*)::int n from public.source_identity_assignments")).rows[0].n, beforeRetry);
     const { d: d2, b: b2 } = await decisionBatch();
+    await assert.rejects(() => db.query(`select private.apply_identity_batch($1, $2::jsonb)`, [b2, JSON.stringify(first.map(p => ({ ...p, decision_id: d2 })))]),
+      /Archive active person model before changing existing identity assignments/, "a different batch cannot replay existing assignments");
     const change = [{ ...first[0], person_id: null, decision_id: d2, expected_revision: 1 }];
     await assert.rejects(() => db.query(`select private.apply_identity_batch($1, $2::jsonb)`, [b2, JSON.stringify(change)]),
       /Archive active person model before changing existing identity assignments/);

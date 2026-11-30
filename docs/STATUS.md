@@ -1,6 +1,12 @@
 
 # Status
 
+## 2026-11-30 — weekly import pipeline setup in progress
+
+Production read-only verification: 68,938 source matches through November 21; active person model `1f5dbbd7-0400-4959-8873-91ac95906eb6`, as of November 23, covers all 68,938 source rows and 11,678 people. Riverdale IOF and Seahorse Open weekly imports remain pending.
+
+GitHub `production-data` environment was created and restricted to branch `main`. The database login password and environment connection secret are not configured yet. PR #19's still-unapplied migration now preserves the November 23 production assignment advisory lock and exact same-batch retry semantics; regression coverage rejects another batch replaying existing assignments. No source, identity, model or active status was changed during setup. Migration application, weekly identity review, recalculation and live verification remain pending.
+
 ## 2026-11-12 — Agent-operated release pipeline; Somerset Sunday Fall Brawl import pending its first CI run
 
 **Production ratings unchanged: active `70b59c01-34ac-4ff0-bf2a-114571d4f41c`; `a29c4460-5e56-4d22-902d-ea39c65bfcac` archived.** This PR adds the reusable import/identity/rating release pipeline ([RELEASE_PIPELINE.md](RELEASE_PIPELINE.md), D41, D42). It is the required procedure for every tournament from now on.
