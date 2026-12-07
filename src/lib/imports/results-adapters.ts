@@ -59,7 +59,7 @@ function validateRequest(request: ImportRequest) {
     throw new Error("Request needs a source_file provenance label (no path separators)");
   }
   if (!Array.isArray(request.divisions) || !request.divisions.length ||
-      request.divisions.some(d => typeof d !== "string" || !/^[A-Za-z0-9]{1,12}$/.test(d))) {
+      request.divisions.some(d => typeof d !== "string" || !/^[A-Za-z0-9/-]{1,20}$/.test(d))) {
     throw new Error("Request needs an explicit divisions list, e.g. [\"10U\",\"12U\",\"14U\"]");
   }
 }
@@ -89,7 +89,12 @@ export function adaptResultsTable(text: string, request: ImportRequest): Adapted
       excluded.total++;
       continue;
     }
-    if (r["Win Type"] === "BYE" || !r["Winning Wrestler"] || !r["Losing Wrestler"]) {
+    if (r["Win Type"] === "BYE") {
+      excluded.byes++;
+      excluded.total++;
+      continue;
+    }
+    if (!r["Winning Wrestler"] || !r["Losing Wrestler"]) {
       throw new Error(`Line ${i + 1}: selected division row lacks two participants`);
     }
     const date = toIsoDate(r["Date"]);
