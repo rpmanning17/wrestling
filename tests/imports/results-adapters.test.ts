@@ -23,6 +23,15 @@ describe("results-table adapters", () => {
     assert.equal(adaptResults("trackwrestling", file, request).normalizedCsv, out.normalizedCsv);
   });
 
+  it("accepts slash and range division prefixes and counts selected BYEs without importing them", () => {
+    const mixed = [header, row("K/1 40lbs", "Grade Kid", "Peer Kid"),
+      row("55-62", "Range Kid", "Range Peer"),
+      wrap(["11/8/2026", "12U 50", "Round 1", "Bye Kid", "Club", "0-0", "BYE", "", "", "Pembroke Pines", "FL", "Fixture Brawl"])].join("\n");
+    const out = adaptResults("flo", mixed, { source_file: "GradeAndRange.csv", divisions: ["K/1", "55-62", "12U"] });
+    assert.deepEqual(out.report.rows.map(r => [r.source_row, r.weight_class]), [[2, "K/1 40lbs"], [3, "55-62"]]);
+    assert.deepEqual(out.excluded, { division: {}, byes: 1, total: 1 });
+  });
+
   it("fails closed on expectation mismatches, other layouts, unknown methods and shifted line numbers", () => {
     assert.throws(() => adaptResults("flo", file, { ...request, expect: { imported: 3 } }), /Expected imported=3/);
     assert.throws(() => adaptResults("flo", file.replace("Winning Wrestler", "Winner"), request), /Unsupported results layout/);
