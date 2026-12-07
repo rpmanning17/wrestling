@@ -1,12 +1,10 @@
-
 # Status
 
-## 2026-11-30 — weekly import pipeline setup in progress
+## 2026-12-07 — weekly tournament release underway
 
-Production read-only verification: 68,938 source matches through November 21; active person model `1f5dbbd7-0400-4959-8873-91ac95906eb6`, as of November 23, covers all 68,938 source rows and 11,678 people. Riverdale IOF and Seahorse Open weekly imports remain pending.
+The production-data environment and MATNOTES_DATABASE_URL secret are configured. No new tournament import, identity plan, candidate, or activation has run yet. Production has 70,243 source matches. Active person model 1f5dbbd7-0400-4959-8873-91ac95906eb6 remains as of November 23 and covers 68,938 matches. The November 30 candidate remains building and incomplete; it is not active.
 
-GitHub `production-data` environment was created and restricted to branch `main`. PR #19 merged as `21a332fc9c70255b967a0333cb2a58543963b3a5` after GitHub run `46475110194` passed lint, typecheck, all tests and production build. Its corrected `agent_release_pipeline` migration is applied, preserving the November 23 advisory lock and exact same-batch retry safeguards. Production confirms the CI role has no match update/delete or plan-approval privilege; all three new private tables have RLS and deny anonymous access. Security advisors show only 11 informational deliberately denied-ledger notices and no warning/error. An administrator `SET ROLE matnotes_release` trial was denied because the administrator is not a member; the actual login/lock trial remains unverified until credential setup. Source count and active model remain unchanged. Password and GitHub environment secret templates are prepared for owner entry; credentials are not configured yet. Weekly source ingestion, identity review, recalculation and live verification remain pending.
-
+The latest Flo files use numeric, range, and grade-style weight labels and include BYEs inside selected groups. This adapter update supports those labels and counts selected BYEs as excluded rows while preserving original source bytes. After it merges, stage the Flo and USA Bracketing sources through the existing release workflow, review and approve each identity plan, then release and verify the refreshed model.
 ## 2026-11-12 — Agent-operated release pipeline; Somerset Sunday Fall Brawl import pending its first CI run
 
 **Production ratings unchanged: active `70b59c01-34ac-4ff0-bf2a-114571d4f41c`; `a29c4460-5e56-4d22-902d-ea39c65bfcac` archived.** This PR adds the reusable import/identity/rating release pipeline ([RELEASE_PIPELINE.md](RELEASE_PIPELINE.md), D41, D42). It is the required procedure for every tournament from now on.
