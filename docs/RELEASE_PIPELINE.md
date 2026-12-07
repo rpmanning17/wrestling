@@ -180,5 +180,5 @@ Do not commit plan contents or names.
 ## Limits
 
 - Placements and tournament observations are not imported by this pipeline (D-rules: placements are not wins). Use the existing observation pipelines.
-- The Flo/Trackwrestling adapter supports the results-table export used by every archived production import. Other export layouts need a reviewed adapter.
+- The Flo/Trackwrestling adapter supports the results-table export used by archived production imports. Division filters match the first weight-label token, including slash and range labels such as `K/1` and `55-62`. BYE rows are counted and excluded even when their division is selected; all original result-file bytes remain in the private source record. Other export layouts need a reviewed adapter.
 - Free-plan CPU starvation can still cause isolated `/rankings` timeouts (`Person cohort classification unavailable`). Verification reports them per load.
