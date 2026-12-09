@@ -12,6 +12,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 This repository, not any chat history, is the source of truth. **Before changing code or the database, read these in order:** `docs/STATUS.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/RANKINGS.md`, `docs/DECISIONS.md`. Claude-specific notes are in `CLAUDE.md`; both agents follow the same rules.
 
+## Owner decision — 2026-12-09: chat-first, data-first
+
+Mat Notes is now a conversational wrestling scouting and analytics system, not an actively developed website. Supabase is the authoritative data and persisted ratings store; GitHub retains the import, identity, calculation, validation and release code. ChatGPT is the primary user interface. Freeze website feature development, UI fixes and deployment work unless explicitly requested or necessary to preserve data access. Keep existing web code and deployment intact until dependencies (including secrets, server-side analytical functions, jobs and access controls) are audited and replaced where necessary. Do not delete infrastructure or weaken access controls.
+
+Prioritize a repeatable, resumable, idempotent weekly backend pipeline: import and reconcile source counts; resolve supported identities and create legitimate new people; report ambiguous appearances without speculative merges; calculate Glicko from a frozen verified snapshot; persist, validate and activate through the guarded release procedure when authorized; verify production and report counts, exclusions, unresolved identities and active model freshness. Reuse existing scripts and release workflows rather than creating competing implementations. Execute heavy processing outside the conversation in a durable job where available; checkpoint progress and resume rather than restarting. Never mark imports or candidate calculations as a complete rating release.
+
+Conversational answers should query live Supabase data directly where possible, use the canonical person identity and active validated model, disclose freshness and uncertainty, and distinguish historical results from predictions. Preserve established rating methodology, age/weight cohort rules and evidence. No website work is required to answer scouting questions or complete a backend update.
+
+This owner decision supersedes older documentation only where it requires website development or deployment as a prerequisite for conversational use. Existing safety, privacy, validation and migration rules remain in force.
+
 ### Rules
 
 - Inspect the current repo state (`git log`, `git status`, open branches and PRs, `docs/STATUS.md`) before starting. Another agent may have changed things. Do not overwrite or re-implement their work, and do not add a competing solution without reconciling it first.
