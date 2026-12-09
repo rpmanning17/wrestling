@@ -1,5 +1,7 @@
 # Mat Notes
 
+> **Project direction (owner-approved, December 9, 2026):** Chat-first wrestling analytics. Website development is frozen. Supabase remains the authoritative data store, GitHub retains the analytical and release pipeline, and ChatGPT is the primary interface. See [AGENTS.md](AGENTS.md) for the controlling scope decision. Existing website documentation below describes retained legacy infrastructure, not a development priority. Do not remove Vercel or existing code before auditing backend dependencies. Weekly import and validated rating activation are independent of website releases.
+
 For a complete fingerprint-verified current-assignment export, the offline-only commands are:
 
 ```powershell
