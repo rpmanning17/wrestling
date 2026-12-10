@@ -1,5 +1,35 @@
 # Status
 
+## December 9, 2026 — production ratings active and verified
+
+Supabase has one active person-keyed Glicko-2 model, `b91e0963-7438-4843-a4e3-7b93ce087a56`, as of December 9. Its predecessor, `a29c4460-5e56-4d22-902d-ea39c65bfcac`, is archived with its outputs intact. This release resumed the existing model from a validated snapshot. The final identity correction batch `de4d9419-64e0-5316-b81b-5db773b38d12` linked 87 previously held appearances to 30 people. No source matches were reimported.
+
+| Production verification | Count |
+|---|---:|
+| Source matches through December 6 | 72,130 |
+| Linked match sides out of 144,260 | 143,846 |
+| Matches with a held side | 379 |
+| Held match sides | 414 |
+| Contested bouts used in Glicko | 67,875 |
+| Excluded for unresolved identity | 349 |
+| Excluded for non-contested result | 3,882 |
+| Excluded for unrecognized method (`OTHER1`) | 24 |
+| Current person ratings | 12,201 |
+| Rating history rows | 37,133 |
+
+The six December 6 events contribute 1,395 source matches and 1,173 rated bouts. All source bouts have assignment records for both sides. The 145,357 current assignments across all source kinds include 572 held appearances.
+
+All 49 current-rating batches and 149 history batches matched the independently validated, PostgreSQL-typed payload. Promotion and activation rechecked full output roots, model metadata and the four live source fingerprints under lock. The activation call also verified the sole predecessor and preserved its complete outputs. A separate post-activation query reconstructed every wrestler's wins, losses, match count and most recent rated bout date from the live matches and identities. All 12,201 matched the active person view, with 67,875 wins and 67,875 losses.
+
+| Release fingerprint | SHA-256 |
+|---|---|
+| Model input | `8ce8af61a9a54a3d3464d55d4660696d7c2fab02f0491cf8c61f2842ac61839b` |
+| Model identity assignments | `6c6d46e727e1c1fbbce98fa521b086a6cb72ec4bbe043e66a3d7a25f76dfaeb7` |
+| Typed current ratings | `81b15511dfeae087e2572c019264c7de152f91d404bfececb802985fa5a600d1` |
+| Typed rating history | `400c63a50ae5f1fc44658a4ffb2dfd0348f83e140dfa1f7dd7d5f7af542d8d3b` |
+| Archived predecessor ratings | `cde4bf0cc702ed8bdd8e2da6257dfdccbdebe5c94715fccb67555359a0044faf` |
+| Archived predecessor history | `4bb8d9faa93284a9ab576eae9387cb98d0bdbc6b0075ed9477f3b220785602c9` |
+
 ## 2026-12-07 — weekly tournament release underway
 
 The production-data environment and MATNOTES_DATABASE_URL secret are configured. No new tournament import, identity plan, candidate, or activation has run yet. Production has 70,243 source matches. Active person model 1f5dbbd7-0400-4959-8873-91ac95906eb6 remains as of November 23 and covers 68,938 matches. The November 30 candidate remains building and incomplete; it is not active.
