@@ -1,5 +1,9 @@
 # Status
 
+## December 10, 2026 — match identity corrections in review
+
+The production check found 414 unassigned match sides across 379 bouts. The December 9 person model is active. Correction batch `fdb07cb3-91c3-58bb-b676-862cbb8b3714` stores the decision evidence for 284 proposed assignments. The batch is staged. Applying it to a copy of the verified snapshot and independently replaying Glicko produced 68,106 rated bouts, 12,212 people and 37,236 history rows. That projection leaves 130 unassigned sides across 125 matches, including 118 otherwise ratable bouts. The projected counts are unpublished. Check the batch assignments and the active model in Supabase when resuming.
+
 ## December 9, 2026 — production ratings active and verified
 
 Supabase has one active person-keyed Glicko-2 model, `b91e0963-7438-4843-a4e3-7b93ce087a56`, as of December 9. Its predecessor, `a29c4460-5e56-4d22-902d-ea39c65bfcac`, is archived with its outputs intact. This release resumed the existing model from a validated snapshot. The final identity correction batch `de4d9419-64e0-5316-b81b-5db773b38d12` linked 87 previously held appearances to 30 people. No source matches were reimported.
