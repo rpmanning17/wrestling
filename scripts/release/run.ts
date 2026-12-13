@@ -1,6 +1,6 @@
 /** Agent-operated tournament release pipeline. See docs/RELEASE_PIPELINE.md.
  *
- *   node --import tsx scripts/release/run.ts --run <uuid> --phase plan|release|verify|rollback --work <private dir>
+ *   node --import tsx scripts/release/run.ts --run <uuid> --phase plan|assign|release|verify|verify-member|rollback --work <private dir>
  *
  * Connects with MATNOTES_DATABASE_URL (the matnotes_release role). Raw sources, identity plans and
  * reports stay in private database rows and the private work directory; stdout carries only counts,
@@ -55,7 +55,7 @@ function args() {
     v.set(a[i].slice(2), a[i + 1]);
   }
   const run = v.get("run") ?? "", phase = v.get("phase") ?? "", work = v.get("work") ?? "";
-  if (!UUID.test(run) || !["plan", "release", "verify", "rollback"].includes(phase) || !work) throw new Error("Invalid --run/--phase/--work");
+  if (!UUID.test(run) || !["plan", "assign", "release", "verify", "verify-member", "rollback"].includes(phase) || !work) throw new Error("Invalid --run/--phase/--work");
   const repo = path.resolve(process.cwd());
   if (path.resolve(work) === repo || path.resolve(work).startsWith(repo + path.sep)) throw new Error("Private work directory must be outside the repository");
   return { run, phase, work: path.resolve(work), target: v.get("target") };
@@ -247,7 +247,8 @@ async function outputRoots(tx: Sql, id: string) {
   return { ratings: { n: Number(ratings.n), root: ratings.root as string }, history: { n: Number(history.n), root: history.root as string } };
 }
 
-async function release(sql: postgres.Sql, run: Run, work: string) {
+async function release(sql: postgres.Sql, run: Run, work: string, assignOnly = false) {
+  if (assignOnly && !["approved", "assigned"].includes(run.status)) throw new Error("Assign-only requires an approved or assigned run");
   if (!run.plan_sha256 || run.approved_plan_sha256 !== run.plan_sha256) throw new Error("Identity plan not approved: set approved_plan_sha256 after review");
   const a = adapt(run);
   const report: Record<string, unknown> = { ...run.report };
@@ -267,6 +268,10 @@ async function release(sql: postgres.Sql, run: Run, work: string) {
     await updateRun(sql, run.id, { status: "assigned", report });
     await event(sql, run.id, "import_and_assign", "succeeded", { imported: result.imported, applied: result.applied });
     log("import_and_assign", { ...result.imported, ...result.applied });
+  }
+  if (assignOnly) {
+    log("assigned_only", { run_id: run.id, ratings_pending: true });
+    return;
   }
   // Phase 2: snapshot and the existing offline calculation + independent validation.
   const { dir, baseline } = await exportSnapshot(sql, work);
@@ -359,8 +364,8 @@ async function release(sql: postgres.Sql, run: Run, work: string) {
 }
 
 /** Production checks through the same database reads the app uses, plus live HTTP/privacy checks. */
-async function verify(sql: postgres.Sql, run: Run) {
-  const a = adapt(run), modelId = run.report.model_id as string;
+async function verify(sql: postgres.Sql, run: Run, batchFinal?: Run) {
+  const a = adapt(run), modelId = (batchFinal?.report.model_id ?? run.report.model_id) as string;
   const plan = run.plan ?? [];
   const checks: Record<string, unknown> = {};
   const fail: string[] = [];
@@ -429,7 +434,7 @@ async function verify(sql: postgres.Sql, run: Run) {
     if (statuses.filter(code => code === 200).length < 4 || !headersOk) fail.push("http " + route);
   }
   checks.http = http;
-  await updateRun(sql, run.id, { status: fail.length ? undefined : "verified", report: { verification: { checks, fail, at: new Date().toISOString() } } });
+  await updateRun(sql, run.id, { status: fail.length ? undefined : "verified", report: { ...(batchFinal && !fail.length ? { model_id: modelId, batch_final_run: batchFinal.id } : {}), verification: { checks, fail, at: new Date().toISOString() } } });
   await event(sql, run.id, "verify", fail.length ? "failed" : "succeeded", { checks, fail });
   log("verify", { checks, fail });
   if (fail.length) throw new Error("Production verification failed: " + fail.join("; "));
@@ -452,6 +457,7 @@ async function plan(sql: postgres.Sql, run: Run) {
 }
 
 async function rollback(sql: postgres.Sql, run: Run, target?: string) {
+  if (run.report.batch_final_run) throw new Error("Rollback must use the batch final release run");
   const current = run.report.model_id as string, to = target ?? (run.report.predecessor as string);
   if (!UUID.test(current ?? "") || !UUID.test(to ?? "")) throw new Error("Rollback needs this run's model and a target model");
   await sql`select private.rollback_rating_model(${to}, ${current})`;
@@ -469,7 +475,15 @@ async function main() {
     await event(sql, id, phase, "started");
     try {
       if (phase === "plan") await plan(sql, run);
+      else if (phase === "assign") await release(sql, run, work, true);
       else if (phase === "release") await release(sql, run, work);
+      else if (phase === "verify-member") {
+        if (!target || !UUID.test(target) || target === id || !["assigned", "verified"].includes(run.status)) throw new Error("Verify-member requires an assigned run and the final verified run UUID as --target");
+        const finalRun = await loadRun(sql, target);
+        if (finalRun.status !== "verified" || finalRun.report.batch_final_run || !finalRun.report.baseline || !finalRun.report.model_id || run.report.predecessor !== finalRun.report.predecessor) throw new Error("Invalid batch final release");
+        await assertSourcesUnchanged(sql, finalRun.report.baseline as SnapshotBaseline);
+        await verify(sql, run, finalRun);
+      }
       else if (phase === "verify") await verify(sql, run);
       else await rollback(sql, run, target);
     } catch (e) {
