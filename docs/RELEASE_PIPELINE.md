@@ -34,6 +34,17 @@ The repository cannot hold credentials, and agents cannot create GitHub secrets.
 
 Rotate the credential by repeating step 1 and updating the secret. Revoke it with `alter role matnotes_release nologin;`.
 
+## Weekly batch mode (proposed December 13, 2026; not production verified)
+
+The existing single-tournament release recalculates the entire model on every source. For a multi-tournament weekend, this draft adds two phases to the same guarded CLI; it does not change Glicko, identity rules, source provenance, or the database schema.
+
+1. Stage each original source as a separate run. For every source except the final one, plan, review and approve, then dispatch `phase=assign`. Process sequentially so a later plan sees earlier assignments. The phase stops after the existing guarded import and assignment transaction; the run remains `assigned`, and active ratings are deliberately stale.
+2. After all other runs have reached `assigned`, plan and approve the final source, then dispatch `phase=release` for that source only. This takes one frozen snapshot and calculates, validates, persists, activates and verifies one full model using the existing guards.
+3. For each earlier source dispatch `phase=verify-member` with its own run ID and the final verified run UUID in the workflow's target field (historically named `rollback_target`). This requires a verified final run with the same predecessor and unchanged source fingerprints; it reuses the normal source, identity and active-model checks, and records the shared model only after verification. A changed plan or source fingerprint fails closed. Use the final run for rollback, not a member.
+4. Report the batch complete only when every member and the final run are verified. Report held identities separately. Do not rerun already verified member releases or start fresh candidates just to recover from an interrupted operation.
+
+Before enabling this mode on main: exercise sequential source import, unchanged source verification, plan drift, duplicate/retry behavior, active-model mismatch, and rollback in an isolated database. The current proposal has not been executed against production. Website checks remain unchanged in this draft; separating legacy website checks from the data release is a separate task.
+
 ## Per tournament (agent)
 
 ### 1. Store the raw source (admin SQL connector)

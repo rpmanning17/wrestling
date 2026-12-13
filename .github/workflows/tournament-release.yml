@@ -9,12 +9,12 @@ on:
         description: private.import_runs id
         required: true
       phase:
-        description: plan | release | verify | rollback
+        description: plan | assign | release | verify | verify-member | rollback
         required: true
         type: choice
-        options: [plan, release, verify, rollback]
+        options: [plan, assign, release, verify, verify-member, rollback]
       rollback_target:
-        description: Optional archived model UUID for rollback (defaults to the run's predecessor)
+        description: Archived model UUID for rollback; final verified run UUID for verify-member
         required: false
 permissions:
   contents: read
